@@ -2,5 +2,63 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "local>kellen-miller/.github:renovate-config"
+  ],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Glorious Engrammer keymap release pinned in upstream-lock.json",
+      "managerFilePatterns": [
+        "/^upstream-lock\\.json$/"
+      ],
+      "matchStrings": [
+        "\"engrammer\": \"(?<currentValue>v\\d+)\",\\s*\"engrammer_commit\": \"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "depNameTemplate": "sunaku/glove80-keymaps",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "regex:^v(?<major>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Enthium layout release pinned in upstream-lock.json",
+      "managerFilePatterns": [
+        "/^upstream-lock\\.json$/"
+      ],
+      "matchStrings": [
+        "\"enthium\": \"(?<currentValue>v\\d+)\",\\s*\"enthium_commit\": \"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "depNameTemplate": "sunaku/enthium",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "regex:^v(?<major>\\d+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Keymap pins move only with a new release; Engrammer deliberately pins a fix commit past its tag",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchFileNames": [
+        "upstream-lock.json"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "One keymap PR: both upstreams regenerate the same files",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchFileNames": [
+        "upstream-lock.json"
+      ],
+      "groupName": "upstream keymaps",
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "keymap"
+    }
   ]
 }

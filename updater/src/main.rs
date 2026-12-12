@@ -1,22 +1,15 @@
 use anyhow::{Context, Result, ensure};
 use regex::Regex;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, env, fs, path::Path, process::Command};
 
-#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[derive(Deserialize)]
 struct UpstreamLock {
     engrammer: String,
     engrammer_commit: String,
     enthium: String,
     enthium_commit: String,
-}
-
-#[derive(Deserialize)]
-struct Release {
-    tag_name: String,
-    draft: bool,
-    prerelease: bool,
 }
 
 fn command(command: &mut Command) -> Result<String> {
@@ -29,36 +22,6 @@ fn command(command: &mut Command) -> Result<String> {
         String::from_utf8_lossy(&output.stderr)
     );
     Ok(String::from_utf8(output.stdout)?)
-}
-
-fn github(path: &str) -> Result<Value> {
-    Ok(serde_json::from_str(&command(
-        Command::new("gh").args(["api", path]),
-    )?)?)
-}
-
-fn release(repository: &str) -> Result<String> {
-    let release: Release = serde_json::from_value(github(&format!(
-        "repos/sunaku/{repository}/releases/latest"
-    ))?)?;
-    ensure!(
-        !release.draft && !release.prerelease,
-        "expected stable release for {repository}"
-    );
-    ensure!(
-        release.tag_name.starts_with('v')
-            && release.tag_name[1..].chars().all(|c| c.is_ascii_digit()),
-        "unsupported release tag {}",
-        release.tag_name
-    );
-    Ok(release.tag_name)
-}
-
-fn revision(repository: &str, tag: &str) -> Result<String> {
-    github(&format!("repos/sunaku/{repository}/commits/{tag}"))?["sha"]
-        .as_str()
-        .context("release commit missing")
-        .map(str::to_owned)
 }
 
 fn checkout(repository: &str, commit: &str, path: &Path) -> Result<()> {
@@ -391,47 +354,16 @@ fn tokens(source: &str) -> String {
 }
 
 fn main() -> Result<()> {
-    let mode = env::args().nth(1).unwrap_or_else(|| "update".to_owned());
+    // Renovate bumps upstream-lock.json; `regenerate` renders the config files
+    // from whatever the lock pins, and `check` verifies they still match it.
+    let mode = env::args().nth(1).unwrap_or_default();
     ensure!(
-        mode == "update" || mode == "check",
-        "usage: upstream-keymaps [update|check]"
+        mode == "regenerate" || mode == "check",
+        "usage: upstream-keymaps <regenerate|check>"
     );
     let root = env::current_dir()?;
-    let lock_path = root.join("upstream-lock.json");
-    let old: UpstreamLock = serde_json::from_str(&fs::read_to_string(&lock_path)?)?;
-    let mut next = UpstreamLock {
-        engrammer: old.engrammer.clone(),
-        engrammer_commit: old.engrammer_commit.clone(),
-        enthium: old.enthium.clone(),
-        enthium_commit: old.enthium_commit.clone(),
-    };
-    if mode == "update" {
-        next.engrammer = release("glove80-keymaps")?;
-        next.enthium = release("enthium")?;
-        if next.engrammer != old.engrammer {
-            next.engrammer_commit = revision("glove80-keymaps", &next.engrammer)?;
-        }
-
-        if next.enthium != old.enthium {
-            next.enthium_commit = revision("enthium", &next.enthium)?;
-        }
-
-        ensure!(
-            next.engrammer[1..].parse::<u64>()? >= old.engrammer[1..].parse::<u64>()?
-                && next.enthium[1..].parse::<u64>()? >= old.enthium[1..].parse::<u64>()?,
-            "latest upstream release would downgrade locked versions"
-        );
-        if next == old {
-            println!("No new stable upstream releases.");
-            return Ok(());
-        }
-    }
-
-    if mode == "update" {
-        command(Command::new(env::current_exe()?).arg("check"))
-            .context("local configuration diverged; reconcile customizations before updating")?;
-    }
-
+    let next: UpstreamLock =
+        serde_json::from_str(&fs::read_to_string(root.join("upstream-lock.json"))?)?;
     let temporary = tempfile::tempdir()?;
     let upstream = temporary.path().join("engrammer");
     let enthium = temporary.path().join("enthium");
@@ -515,11 +447,10 @@ fn main() -> Result<()> {
         format!("{}\n", serde_json::to_string_pretty(&layout)?),
     )?;
     fs::write(root.join("config/glove80.keymap"), firmware)?;
-    fs::write(
-        lock_path,
-        format!("{}\n", serde_json::to_string_pretty(&next)?),
-    )?;
-    println!("Prepared {} / {} for review.", next.engrammer, next.enthium);
+    println!(
+        "Regenerated {} / {} for review.",
+        next.engrammer, next.enthium
+    );
     Ok(())
 }
 

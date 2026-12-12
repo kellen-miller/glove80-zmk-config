@@ -6,7 +6,7 @@ on:
       - 'updater/**'
       - 'config/**'
       - 'upstream-lock.json'
-      - '.github/workflows/upstream-keymaps.yml'
+      - '.github/workflows/keymap-regeneration.yml'
       - '.github/workflows/updater-validation.yml'
 
 permissions:
