@@ -5,8 +5,9 @@ on:
     paths:
       - 'updater/**'
       - 'config/**'
-      - 'upstream-lock.json'
-      - '.github/workflows/upstream-keymaps.yml'
+      - 'mise.toml'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/keymap-regeneration.yml'
       - '.github/workflows/updater-validation.yml'
 
 permissions:
@@ -19,7 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y ruby rake
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       - run: cargo fmt --manifest-path updater/Cargo.toml -- --check
       - run: cargo clippy --locked --manifest-path updater/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --locked --manifest-path updater/Cargo.toml

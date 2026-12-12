@@ -1,0 +1,18 @@
+# Updater tools and upstream keymap pins. Rust comes from rust-toolchain.toml.
+[settings]
+idiomatic_version_file_enable_tools = ["rust"]
+
+[tools]
+# Runs upstream's ERB generator (`rake -B keymap.dtsi`); Rake ships with Ruby.
+ruby = "4.0.10"
+
+# Upstream keymap sources, fetched at these exact commits. Renovate bumps each
+# tag and commit together; the Keymap regeneration workflow rebuilds config/.
+# Engrammer deliberately pins a fix commit past its v52 tag.
+[env]
+# renovate: datasource=github-tags depName=sunaku/glove80-keymaps
+ENGRAMMER_VERSION = "v52"
+ENGRAMMER_COMMIT = "d857d0a5fec0883e721230bac27db2fc9f81c93e"
+# renovate: datasource=github-tags depName=sunaku/enthium
+ENTHIUM_VERSION = "v14"
+ENTHIUM_COMMIT = "832ac5562b00e2b0776e5268b04c19ebe0eabfb7"

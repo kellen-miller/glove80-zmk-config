@@ -2,5 +2,50 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "local>kellen-miller/.github:renovate-config"
+  ],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Upstream keymap tag + commit pins in mise.toml [env]",
+      "managerFilePatterns": [
+        "/^mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+_VERSION = \"(?<currentValue>v\\d+)\"\\s+\\w+_COMMIT = \"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "versioningTemplate": "regex:^v(?<major>\\d+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Keymap pins move only with a new release; Engrammer deliberately pins a fix commit past its tag",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "enabled": false,
+      "matchDepNames": [
+        "sunaku/glove80-keymaps",
+        "sunaku/enthium"
+      ]
+    },
+    {
+      "description": "One keymap PR: both upstreams regenerate the same files",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "groupName": "upstream keymaps",
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "keymap",
+      "matchDepNames": [
+        "sunaku/glove80-keymaps",
+        "sunaku/enthium"
+      ]
+    }
   ]
 }
