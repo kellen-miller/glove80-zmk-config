@@ -14,5 +14,5 @@ ruby = "4.0.10"
 ENGRAMMER_VERSION = "v52"
 ENGRAMMER_COMMIT = "d857d0a5fec0883e721230bac27db2fc9f81c93e"
 # renovate: datasource=github-tags depName=sunaku/enthium
-ENTHIUM_VERSION = "v14"
-ENTHIUM_COMMIT = "832ac5562b00e2b0776e5268b04c19ebe0eabfb7"
+ENTHIUM_VERSION = "v15"
+ENTHIUM_COMMIT = "8be3f5eead5f677e7dfd55b9c9d697db43165218"
