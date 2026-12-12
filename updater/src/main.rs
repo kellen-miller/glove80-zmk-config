@@ -1,15 +1,18 @@
 use anyhow::{Context, Result, ensure};
 use regex::Regex;
-use serde::Deserialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, env, fs, path::Path, process::Command};
 
-#[derive(Deserialize)]
-struct UpstreamLock {
+// Upstream pins live in mise.toml [env]; run through mise so they are set.
+struct UpstreamPins {
     engrammer: String,
     engrammer_commit: String,
     enthium: String,
     enthium_commit: String,
+}
+
+fn pin(name: &str) -> Result<String> {
+    env::var(name).with_context(|| format!("{name} unset; run through mise (mise.toml [env])"))
 }
 
 fn command(command: &mut Command) -> Result<String> {
@@ -354,16 +357,20 @@ fn tokens(source: &str) -> String {
 }
 
 fn main() -> Result<()> {
-    // Renovate bumps upstream-lock.json; `regenerate` renders the config files
-    // from whatever the lock pins, and `check` verifies they still match it.
+    // Renovate bumps the pins in mise.toml; `regenerate` renders the config files
+    // from whatever mise.toml pins, and `check` verifies they still match it.
     let mode = env::args().nth(1).unwrap_or_default();
     ensure!(
         mode == "regenerate" || mode == "check",
         "usage: upstream-keymaps <regenerate|check>"
     );
     let root = env::current_dir()?;
-    let next: UpstreamLock =
-        serde_json::from_str(&fs::read_to_string(root.join("upstream-lock.json"))?)?;
+    let next = UpstreamPins {
+        engrammer: pin("ENGRAMMER_VERSION")?,
+        engrammer_commit: pin("ENGRAMMER_COMMIT")?,
+        enthium: pin("ENTHIUM_VERSION")?,
+        enthium_commit: pin("ENTHIUM_COMMIT")?,
+    };
     let temporary = tempfile::tempdir()?;
     let upstream = temporary.path().join("engrammer");
     let enthium = temporary.path().join("enthium");
@@ -438,7 +445,7 @@ fn main() -> Result<()> {
         next.enthium, next.engrammer
     ));
     layout["notes"] = Value::String(format!(
-        "Glorious Engrammer {} / Enthium {}, configured for macOS. See upstream-lock.json for exact source commits and README.md for build instructions.",
+        "Glorious Engrammer {} / Enthium {}, configured for macOS. See mise.toml for exact source commits and README.md for build instructions.",
         next.engrammer, next.enthium
     ));
     // All generation/validation completes before any tracked output is written.

@@ -47,16 +47,16 @@ the original repository files retain their existing license.
 
 ## Automatic upstream updates
 
-Renovate tracks both upstreams in `upstream-lock.json`: the Engrammer and
-Enthium version tags and their exact commits, via custom regex managers in
-`renovate.json`. Only `v<number>` tags count as releases, so release
+`mise.toml` pins both upstreams in its `[env]` section: the Engrammer and
+Enthium version tags and their exact commits. A custom regex manager in
+`renovate.json` lets Renovate track them. Only `v<number>` tags count as releases, so release
 candidates are skipped. Both upstreams share one grouped PR. Digest-only
 updates are disabled, because the Engrammer pin deliberately sits on a fix
 commit past its v52 tag. It moves only when a newer Engrammer version is
 released.
 
-When a Renovate PR changes the lock, the **Keymap regeneration** workflow runs
-the updater against it. The updater imports the full Engrammer JSON, projects
+When a Renovate PR changes `mise.toml`, the **Keymap regeneration** workflow
+runs the updater against it. The updater imports the full Engrammer JSON, projects
 Enthium's released XKB letter, punctuation and thumb mapping onto its base
 layer, then runs upstream's Ruby ERB generation (`rake -B keymap.dtsi`). That
 regenerates layout-dependent home-row and combo definitions before rendering
@@ -67,8 +67,8 @@ keysyms, export structures, or configuration changes fail visibly.
 The workflow then commits the regenerated `config/keymap.json` and
 `config/glove80.keymap` to the Renovate branch. Renovate ignores that commit's
 author (`gitIgnoredAuthors`), so it keeps managing the PR. When Renovate
-rebases, it rebuilds the branch with only its lock change, and the workflow
-regenerates again. Generated files therefore never conflict.
+rebases, it rebuilds the branch with only its `mise.toml` change, and the
+workflow regenerates again. Generated files therefore never conflict.
 
 Generation runs without credentials. Only the commit job uses the repository
 Actions secret **`UPSTREAM_UPDATE_TOKEN`**: a fine-grained PAT scoped to this
@@ -77,20 +77,23 @@ repository with **Contents: read/write**. Pushes made with the default
 firmware Build run on the regenerated commit. No token is committed here.
 Merging and flashing remain manual.
 
-Local requirements: Rust (edition 2024), Ruby, Rake, and Git. From the
-repository root:
+Tools: mise installs Ruby (Rake ships with it) from `mise.toml`, and Rust
+from `rust-toolchain.toml`. Ruby runs upstream's ERB generator. The updater
+reads the pins from the environment, so run it through mise (or with mise
+activated) from the repository root:
 
 ```sh
-cargo test --locked --manifest-path updater/Cargo.toml
-cargo run --locked --manifest-path updater/Cargo.toml -- check
-cargo run --locked --manifest-path updater/Cargo.toml -- regenerate
+mise install
+mise exec -- cargo test --locked --manifest-path updater/Cargo.toml
+mise exec -- cargo run --locked --manifest-path updater/Cargo.toml -- check
+mise exec -- cargo run --locked --manifest-path updater/Cargo.toml -- regenerate
 ```
 
 `check` fetches the locked source commits, verifies the committed JSON and
 firmware (comment and whitespace differences in generated snippets are
 ignored), then tests an independent Enthium letter change through the actual
 upstream generator. It writes only temporary files. `regenerate` rewrites the
-two config files from the current lock after generation succeeds; review the
+two config files from the current pins after generation succeeds; review the
 diff and Build results.
-The introductory version links above describe the original import; the lock is
-the authoritative version record after automated updates.
+The introductory version links above describe the original import; `mise.toml`
+is the authoritative version record after automated updates.
