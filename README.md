@@ -27,10 +27,12 @@ export; keep its bindings and custom behaviors synchronized with the keymap.
 `config/info.json` describes physical key positions, not the active layout.
 
 Open a pull request to run the **Build** workflow.
-It builds both halves against `moergo-sc/zmk` main, combines their firmware,
+It builds both halves against `moergo-sc/zmk` at the commit pinned in the
+workflow (Renovate moves it along `main`), combines their firmware,
 and uploads the `glove80.uf2` artifact. A passing build does not flash the keyboard.
 
-For a local build, clone `moergo-sc/zmk` into `src` and run
+For a local build, clone `moergo-sc/zmk` into `src`, check out the pinned
+commit from `.github/workflows/build.yml`, and run
 `nix-build config -o combined`; the output is `combined/glove80.uf2`.
 
 Download the build artifact, then follow

@@ -41,7 +41,8 @@ jobs:
         with:
           persist-credentials: false
           repository: moergo-sc/zmk
-          ref: main
+          # renovate: datasource=git-refs depName=moergo-sc/zmk packageName=https://github.com/moergo-sc/zmk currentValue=main
+          ref: ce69e85f585c724142aae37ddf8a7e019ff19e93
           path: src
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
