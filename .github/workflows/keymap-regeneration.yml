@@ -70,8 +70,9 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          cp regenerated/config/keymap.json config/keymap.json
-          cp regenerated/config/glove80.keymap config/glove80.keymap
+          # upload-artifact drops the paths' common config/ prefix.
+          cp regenerated/keymap.json config/keymap.json
+          cp regenerated/glove80.keymap config/glove80.keymap
           rm -rf regenerated
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
